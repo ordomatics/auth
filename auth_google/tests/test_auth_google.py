@@ -3,6 +3,8 @@ import re
 from unittest.mock import patch
 
 from odoo.exceptions import AccessDenied
+from odoo.http import Session
+from odoo.sql_db import TestCursor
 from odoo.tests.common import HttpCase, TransactionCase, tagged
 
 from odoo.addons.auth_google.models import google
@@ -107,6 +109,32 @@ class TestAuthGoogleRoutes(HttpCase):
         self.assertIn('id="o_auth_google"', self.url_open("/web/login").text)
         with patch.dict("os.environ", {"GOOGLE_CLIENT_ID": ""}):
             self.assertNotIn('id="o_auth_google"', self.url_open("/web/login").text)
+
+    def test_a_first_google_sign_in_creates_the_account_and_signs_it_in(self):
+        self.env["ir.config_parameter"].sudo().set_param("auth_signup.invitation_scope", "b2c")
+        csrf = self._csrf()
+        # The tests share one connection: what matters is that the account is
+        # committed before authenticate() looks for it on another.
+        calls = []
+        Cursor = TestCursor
+        commit, authenticate = Cursor.commit, Session.authenticate
+
+        def spy_commit(cr):
+            calls.append("commit")
+            return commit(cr)
+
+        def spy_authenticate(session, *args, **kwargs):
+            calls.append("authenticate")
+            return authenticate(session, *args, **kwargs)
+
+        with tokeninfo(email="new@example.com"), patch.object(Cursor, "commit", spy_commit), \
+                patch.object(Session, "authenticate", spy_authenticate):
+            response = self._signin(csrf)
+
+        self.assertEqual(response.json(), {"ok": True})
+        self.assertIn("commit", calls[:calls.index("authenticate")])
+        user = self.env["res.users"].search([("login", "=", "new@example.com")])
+        self.assertTrue(user._is_portal())
 
     def test_the_sign_up_page_offers_google_except_on_an_invitation(self):
         self.env["ir.config_parameter"].sudo().set_param("auth_signup.invitation_scope", "b2c")

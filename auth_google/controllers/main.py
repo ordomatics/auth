@@ -18,6 +18,9 @@ class GoogleSignin(http.Controller):
         if not user:
             return request.make_json_response(
                 {"error": _("No account here for that Google address.")}, status=403)
+        # authenticate() reads through a connection of its own, which sees a user
+        # created just now only once it is committed.
+        request.env.cr.commit()
         try:
             request.session.authenticate(request.db, {
                 "login": user.login, "type": "google_id_token", "token": data.get("credential")})
