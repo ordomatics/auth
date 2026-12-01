@@ -8,6 +8,17 @@
         return el ? el.value : "";
     }
 
+    // Where the link asked to land, only within this site: it comes from the
+    // address, so anyone can write it (another site, or a javascript: URL).
+    function landing() {
+        try {
+            const url = new URL(field("redirect") || "/web", window.location.origin);
+            return url.origin === window.location.origin ? url.href : "/web";
+        } catch {
+            return "/web";
+        }
+    }
+
     function showError(button, message) {
         const p = document.createElement("p");
         p.className = "alert alert-danger";
@@ -25,7 +36,7 @@
             .then((r) => r.json())
             .then((data) => {
                 if (data.ok) {
-                    window.location.href = field("redirect") || "/web";
+                    window.location.href = landing();
                 } else {
                     showError(button, data.error);
                 }
