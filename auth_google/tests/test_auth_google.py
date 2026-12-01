@@ -108,6 +108,17 @@ class TestAuthGoogleRoutes(HttpCase):
         with patch.dict("os.environ", {"GOOGLE_CLIENT_ID": ""}):
             self.assertNotIn('id="o_auth_google"', self.url_open("/web/login").text)
 
+    def test_the_sign_up_page_offers_google_except_on_an_invitation(self):
+        self.env["ir.config_parameter"].sudo().set_param("auth_signup.invitation_scope", "b2c")
+        page = self.url_open("/web/signup?redirect=/my/projects").text
+        self.assertIn('id="o_auth_google"', page)
+        self.assertIn('name="redirect" value="/my/projects"', page)
+        with patch.dict("os.environ", {"GOOGLE_CLIENT_ID": ""}):
+            self.assertNotIn('id="o_auth_google"', self.url_open("/web/signup").text)
+        self.user.partner_id.signup_prepare()
+        token = self.user.partner_id._generate_signup_token()
+        self.assertNotIn('id="o_auth_google"', self.url_open("/web/signup?token=%s" % token).text)
+
     def test_a_google_sign_in_opens_a_session_as_that_user(self):
         with tokeninfo():
             response = self._signin(self._csrf())
