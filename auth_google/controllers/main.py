@@ -22,8 +22,7 @@ class GoogleSignin(http.Controller):
         # created just now only once it is committed.
         request.env.cr.commit()
         try:
-            request.session.authenticate(request.db, {
-                "login": user.login, "type": "google_id_token", "token": data.get("credential")})
+            request.session.authenticate(request.db, user.login, "google_id_token:" + data.get("credential", ""))
         except AccessDenied:
             return request.make_json_response({"error": _("Google sign-in failed.")}, status=401)
         return request.make_json_response({"ok": True})
