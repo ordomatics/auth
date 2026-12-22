@@ -9,11 +9,12 @@ from .google import google_client_id, verify_id_token
 class ResUsers(models.Model):
     _inherit = "res.users"
 
-    def _check_credentials(self, credential, env):
-        if credential.get("type") != "google_id_token":
-            return super()._check_credentials(credential, env)
+    def _check_credentials(self, password, env):
+        # Odoo 17's authentication API accepts a password string, unlike 18+.
+        if not isinstance(password, str) or not password.startswith("google_id_token:"):
+            return super()._check_credentials(password, env)
         # Verified again here, whatever called authenticate(): this is the gate.
-        email = verify_id_token(credential.get("token"))
+        email = verify_id_token(password.removeprefix("google_id_token:"))
         if not email or email not in {(self.login or "").lower(), (self.email or "").strip().lower()}:
             raise AccessDenied()
         return {"uid": self.env.uid, "auth_method": "google_id_token", "mfa": "default"}

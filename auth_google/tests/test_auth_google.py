@@ -79,9 +79,9 @@ class TestAuthGoogle(TransactionCase):
         user = self.Users.create({"name": "Ada", "login": "ada@example.com"})
         other = self.Users.create({"name": "Bob", "login": "bob@example.com"})
         with tokeninfo():
-            user.with_user(user)._check_credentials({"type": "google_id_token", "token": "t"}, {})
+            user.with_user(user)._check_credentials("google_id_token:t", {})
             with self.assertRaises(AccessDenied):
-                other.with_user(other)._check_credentials({"type": "google_id_token", "token": "t"}, {})
+                other.with_user(other)._check_credentials("google_id_token:t", {})
 
     def test_the_client_id_comes_from_the_deployment(self):
         self.assertEqual(self.Users._google_client_id(), CLIENT)
@@ -144,7 +144,7 @@ class TestAuthGoogleRoutes(HttpCase):
         with patch.dict("os.environ", {"GOOGLE_CLIENT_ID": ""}):
             self.assertNotIn('id="o_auth_google"', self.url_open("/web/signup").text)
         self.user.partner_id.signup_prepare()
-        token = self.user.partner_id._generate_signup_token()
+        token = self.user.partner_id.signup_token
         self.assertNotIn('id="o_auth_google"', self.url_open("/web/signup?token=%s" % token).text)
 
     def test_a_google_sign_in_opens_a_session_as_that_user(self):
