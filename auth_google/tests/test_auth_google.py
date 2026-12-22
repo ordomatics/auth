@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from odoo.exceptions import AccessDenied
 from odoo.http import Session
-from odoo.sql_db import TestCursor
+from odoo.tests.test_cursor import TestCursor
 from odoo.tests.common import HttpCase, TransactionCase, tagged
 
 from odoo.addons.auth_google.models import google
