@@ -3,10 +3,10 @@ import re
 from unittest.mock import patch
 
 from odoo.exceptions import AccessDenied
-from odoo.http import Session
-from odoo.sql_db import TestCursor
+from odoo.tests.test_cursor import TestCursor
 from odoo.tests.common import HttpCase, TransactionCase, tagged
 
+from odoo.addons.auth_google.controllers import main
 from odoo.addons.auth_google.models import google
 
 CLIENT = "123-test.apps.googleusercontent.com"
@@ -64,11 +64,11 @@ class TestAuthGoogle(TransactionCase):
         self.assertEqual(self.Users._google_signin_user("ada@example.com"), user)
 
     def test_sign_up_closed_means_no_new_account(self):
-        self.env["ir.config_parameter"].sudo().set_param("auth_signup.invitation_scope", "b2b")
+        self.env["ir.config_parameter"].sudo().set_str("auth_signup.invitation_scope", "b2b")
         self.assertFalse(self.Users._google_signin_user("new@example.com"))
 
     def test_sign_up_open_creates_a_portal_user(self):
-        self.env["ir.config_parameter"].sudo().set_param("auth_signup.invitation_scope", "b2c")
+        self.env["ir.config_parameter"].sudo().set_str("auth_signup.invitation_scope", "b2c")
 
         user = self.Users._google_signin_user("new@example.com")
 
@@ -111,13 +111,13 @@ class TestAuthGoogleRoutes(HttpCase):
             self.assertNotIn('id="o_auth_google"', self.url_open("/web/login").text)
 
     def test_a_first_google_sign_in_creates_the_account_and_signs_it_in(self):
-        self.env["ir.config_parameter"].sudo().set_param("auth_signup.invitation_scope", "b2c")
+        self.env["ir.config_parameter"].sudo().set_str("auth_signup.invitation_scope", "b2c")
         csrf = self._csrf()
         # The tests share one connection: what matters is that the account is
         # committed before authenticate() looks for it on another.
         calls = []
         Cursor = TestCursor
-        commit, authenticate = Cursor.commit, Session.authenticate
+        commit, authenticate = Cursor.commit, main.authenticate
 
         def spy_commit(cr):
             calls.append("commit")
@@ -128,7 +128,7 @@ class TestAuthGoogleRoutes(HttpCase):
             return authenticate(session, *args, **kwargs)
 
         with tokeninfo(email="new@example.com"), patch.object(Cursor, "commit", spy_commit), \
-                patch.object(Session, "authenticate", spy_authenticate):
+                patch.object(main, "authenticate", spy_authenticate):
             response = self._signin(csrf)
 
         self.assertEqual(response.json(), {"ok": True})
@@ -137,7 +137,7 @@ class TestAuthGoogleRoutes(HttpCase):
         self.assertTrue(user._is_portal())
 
     def test_the_sign_up_page_offers_google_except_on_an_invitation(self):
-        self.env["ir.config_parameter"].sudo().set_param("auth_signup.invitation_scope", "b2c")
+        self.env["ir.config_parameter"].sudo().set_str("auth_signup.invitation_scope", "b2c")
         page = self.url_open("/web/signup?redirect=/my/projects").text
         self.assertIn('id="o_auth_google"', page)
         self.assertIn('name="redirect" value="/my/projects"', page)

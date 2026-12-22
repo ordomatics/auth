@@ -13,14 +13,14 @@
     </template>
 
     <template id="login_google" inherit_id="web.login" name="Sign in with Google">
-        <xpath expr="//div[hasclass('o_login_auth')]" position="inside">
+        <xpath expr="//t[@t-call='web.login_oauth']" position="after">
             <t t-call="auth_google.google_button"/>
         </xpath>
     </template>
 
     <!-- Not on an invitation: it is for the address it was sent to. -->
     <template id="signup_google" inherit_id="auth_signup.signup" name="Sign up with Google">
-        <xpath expr="//div[hasclass('o_login_auth')]" position="inside">
+        <xpath expr="//t[@t-call='web.login_oauth']" position="after">
             <t t-if="not token" t-call="auth_google.google_button"/>
         </xpath>
     </template>

@@ -1,6 +1,7 @@
 from odoo import _, http
 from odoo.exceptions import AccessDenied
 from odoo.http import request
+from odoo.http.session import authenticate
 
 from ..models.google import verify_id_token
 
@@ -22,7 +23,7 @@ class GoogleSignin(http.Controller):
         # created just now only once it is committed.
         request.env.cr.commit()
         try:
-            request.session.authenticate(request.db, {
+            authenticate(request.session, request.env, {
                 "login": user.login, "type": "google_id_token", "token": data.get("credential")})
         except AccessDenied:
             return request.make_json_response({"error": _("Google sign-in failed.")}, status=401)
